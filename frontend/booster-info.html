@@ -51,7 +51,8 @@
 
 <script src="js/common.js"></script>
 <script>
-// 打手数据来自本地静态文件 data/boosters.json（纯数组），不依赖任何后端接口。
+// 打手数据来自 /api/boosters_info：接口直接读打手账户（只含 OP 等级 = 2 且未封禁的账号），
+// 段位/擅长/简介取自后台「打手管理」维护的档案，后台改完即生效。
 // 兼容两种写法：纯数组 [ {...} ]，或 { success: true, boosters: [ {...} ] }。
 function pickBoosterList(resp) {
     if (!resp) return [];
@@ -71,10 +72,10 @@ function boosterPlaceholder(text) {
 }
 
 function loadBoosters() {
-    ajaxGet('data/boosters.json', function (resp) {
+    ajaxGet('/api/boosters_info', function (resp) {
         var div = document.getElementById('booster-list');
         if (!resp || resp.success === false) {
-            div.innerHTML = boosterPlaceholder('打手信息加载失败');
+            div.innerHTML = boosterPlaceholder('打手信息加载失败' + (resp && resp.msg ? '：' + escapeHtml(resp.msg) : ''));
             return;
         }
         var list = pickBoosterList(resp);

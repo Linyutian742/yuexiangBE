@@ -122,12 +122,13 @@ function loadProfile() {
             return;
         }
         profileData = resp;
-        var p = resp.profile;
-        document.getElementById('p-username').textContent = p.username;
-        document.getElementById('p-uid').textContent = p.uid;
-        document.getElementById('p-regtime').textContent = p.reg_time;
+        var p = resp.profile || {};
+        document.getElementById('p-username').textContent = p.username || '';
+        document.getElementById('p-uid').textContent = p.uid || '';
+        document.getElementById('p-regtime').textContent = p.reg_time || '';
         var statusEl = document.getElementById('p-status');
-        if (p.status === 'yes') {
+        // 以服务端 status 为准：'yes' 或字段缺失按正常处理，其余为封禁
+        if (!p.status || p.status === 'yes') {
             statusEl.textContent = '正常';
             statusEl.style.color = '#22c55e';
         } else {

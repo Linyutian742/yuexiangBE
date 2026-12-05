@@ -44,6 +44,54 @@
     font-size: 13px;
     line-height: 1.6;
 }
+.admin-hint {
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 0 0 12px;
+}
+.admin-form-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+.admin-form-row .form-input {
+    flex: 1 1 180px;
+    margin: 0;
+}
+.admin-section .form-input {
+    margin-bottom: 8px;
+}
+/* 咨询对话弹窗 */
+.consult-thread {
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 10px;
+    background: #12121f;
+    border: 1px solid #2a2a3e;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+.consult-line {
+    margin-bottom: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+.consult-line .who {
+    display: block;
+    font-size: 11px;
+    color: #64748b;
+    margin-bottom: 2px;
+}
+.consult-line.mine .body {
+    color: #a855f7;
+}
+.consult-line .body {
+    color: #e2e8f0;
+}
 </style>
 </head>
 <body>
@@ -57,7 +105,10 @@
             <div class="admin-tab" onclick="switchTab('users')" id="tab-users">用户管理</div>
             <div class="admin-tab" onclick="switchTab('reviews')" id="tab-reviews">评价管理</div>
             <div class="admin-tab" onclick="switchTab('applications')" id="tab-applications">报名管理</div>
-            <div class="admin-tab" onclick="switchTab('feedback')" id="tab-feedback">反馈管理</div>
+<div class="admin-tab" onclick="switchTab('feedback')" id="tab-feedback">反馈管理</div>
+            <div class="admin-tab" onclick="switchTab('products')" id="tab-products">商品管理</div>
+            <div class="admin-tab" onclick="switchTab('boosters')" id="tab-boosters">打手管理</div>
+            <div class="admin-tab" onclick="switchTab('consult')" id="tab-consult">咨询管理</div>
         </div>
 
         <!-- Orders Tab -->
@@ -122,7 +173,69 @@
                 <div class="admin-table-wrap">
                     <table class="admin-table">
                         <thead><tr><th>ID</th><th>用户</th><th>类型</th><th>内容</th><th>联系方式</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
-                        <tbody id="feedback-tbody"></tbody>
+<tbody id="feedback-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Tab -->
+        <div id="section-products" class="hidden">
+            <div class="admin-section">
+                <div class="admin-section-title">新增商品</div>
+                <div class="admin-form-row">
+                    <input class="form-input" id="p-title" type="text" maxlength="60" placeholder="商品标题（如：钻石段位代打）">
+                    <input class="form-input" id="p-price" type="text" maxlength="20" placeholder="价格（元）">
+                </div>
+                <input class="form-input" id="p-desc" type="text" maxlength="200" placeholder="商品描述（选填，一句话说明）">
+                <button class="btn btn-primary btn-small" style="margin-top:10px;" onclick="addProduct()">添加商品</button>
+            </div>
+            <div class="admin-section">
+                <div class="admin-section-title">商品列表 <button class="btn btn-secondary btn-small" onclick="loadProductsAdmin()" style="float:right;">刷新</button></div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>标题</th><th>价格</th><th>描述</th><th>操作</th></tr></thead>
+                        <tbody id="product-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Boosters Tab -->
+        <div id="section-boosters" class="hidden">
+            <div class="admin-section">
+                <div class="admin-section-title">打手档案</div>
+                <p class="admin-hint">打手页展示的是「用户管理」里 OP 等级 = 2 的账号，等级 1 / 3 不会出现在打手页。这里维护的是段位、擅长与简介（按用户名匹配账号）。</p>
+                <div class="admin-form-row">
+                    <input class="form-input" id="b-name" type="text" maxlength="40" placeholder="打手名（必须是已存在的用户名）">
+                    <input class="form-input" id="b-rank" type="text" maxlength="30" placeholder="段位（如：战神）">
+                </div>
+                <div class="admin-form-row">
+                    <input class="form-input" id="b-specialty" type="text" maxlength="40" placeholder="擅长游戏/模式">
+                    <input class="form-input" id="b-intro" type="text" maxlength="120" placeholder="一句话简介">
+                </div>
+                <button class="btn btn-primary btn-small" style="margin-top:10px;" onclick="addBooster()">添加打手档案</button>
+            </div>
+            <div class="admin-section">
+                <div class="admin-section-title">打手档案列表 <button class="btn btn-secondary btn-small" onclick="loadBoostersAdmin()" style="float:right;">刷新</button></div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>UID</th><th>打手名</th><th>段位</th><th>擅长</th><th>简介</th><th>操作</th></tr></thead>
+                        <tbody id="booster-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Consult Tab -->
+        <div id="section-consult" class="hidden">
+            <div class="admin-section">
+                <div class="admin-section-title">用户咨询 <button class="btn btn-secondary btn-small" onclick="loadConsult()" style="float:right;">刷新</button></div>
+                <p class="admin-hint">用户在 App 或网页「客服咨询」里发的消息会出现在这里，点「查看/回复」即可对话；回复后用户端 5 秒内收到。</p>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr><th>用户</th><th>UID</th><th>最后一条</th><th>时间</th><th>未读</th><th>操作</th></tr></thead>
+                        <tbody id="consult-tbody"></tbody>
                     </table>
                 </div>
             </div>
@@ -159,10 +272,11 @@ function checkAdminAccess(callback) {
 
 function switchTab(tab) {
     currentTab = tab;
-    var sections = ['orders', 'reports', 'users', 'reviews', 'applications', 'feedback'];
+    var sections = ['orders', 'reports', 'users', 'reviews', 'applications', 'feedback', 'products', 'boosters', 'consult'];
     for (var i = 0; i < sections.length; i++) {
         var el = document.getElementById('section-' + sections[i]);
         var tabEl = document.getElementById('tab-' + sections[i]);
+        if (!el || !tabEl) continue;
         if (sections[i] === tab) {
             el.className = '';
             tabEl.className = 'admin-tab active';
@@ -171,6 +285,10 @@ function switchTab(tab) {
             tabEl.className = 'admin-tab';
         }
     }
+    // 商品/打手/咨询按需拉取，进后台时不额外消耗请求
+    if (tab === 'products') loadProductsAdmin();
+    else if (tab === 'boosters') loadBoostersAdmin();
+    else if (tab === 'consult') loadConsult();
 }
 
 // ==================== Orders ====================
@@ -691,6 +809,201 @@ function deleteFeedback(id) {
     ajaxPost('/api/admin/feedback/delete', { token: getAdminToken(), id: id }, function (resp) {
         if (resp.success) { showToast('已删除', 'success'); loadFeedback(); }
         else { showToast(resp.msg || '删除失败', 'error'); }
+    });
+}
+
+// ==================== Products ====================
+// 商品页（products.html）读的就是 /api/products，所以这里增删改完，前台刷新即生效。
+var productCache = [];
+
+function loadProductsAdmin() {
+    ajaxGet('/api/products', function (resp) {
+        var tbody = document.getElementById('product-tbody');
+        if (!tbody) return;
+        if (!resp.success) { setTableState(tbody, 5, resp.msg || '商品加载失败', true); return; }
+        productCache = resp.products || [];
+        if (!productCache.length) { setTableState(tbody, 5, '还没有商品，用上方表单添加一个', false); return; }
+        var html = '';
+        for (var i = 0; i < productCache.length; i++) {
+            var p = productCache[i];
+            html += '<tr><td>' + p.id + '</td><td>' + escapeHtml(p.title || '') + '</td><td>&yen;' + escapeHtml(p.price || '') + '</td>';
+            html += '<td>' + escapeHtml(clampText(p.description || '', 40)) + '</td>';
+            html += '<td><button class="btn btn-secondary admin-action-btn" onclick="editProduct(' + p.id + ')">编辑</button>';
+            html += '<button class="btn btn-danger admin-action-btn" onclick="deleteProduct(' + p.id + ')">删除</button></td></tr>';
+        }
+        tbody.innerHTML = html;
+    });
+}
+
+function addProduct() {
+    var title = (document.getElementById('p-title').value || '').trim();
+    var price = (document.getElementById('p-price').value || '').trim();
+    var desc = (document.getElementById('p-desc').value || '').trim();
+    if (!title || !price) { showToast('标题和价格不能为空', 'error'); return; }
+    ajaxPost('/api/admin/product/add', { token: getAdminToken(), title: title, price: price, description: desc }, function (resp) {
+        if (!resp.success) { showToast(resp.msg || '添加失败', 'error'); return; }
+        showToast('已添加', 'success');
+        document.getElementById('p-title').value = '';
+        document.getElementById('p-price').value = '';
+        document.getElementById('p-desc').value = '';
+        loadProductsAdmin();
+    });
+}
+
+function editProduct(id) {
+    var p = null;
+    for (var i = 0; i < productCache.length; i++) {
+        if (productCache[i].id == id) { p = productCache[i]; break; }
+    }
+    if (!p) { showToast('商品不存在，请刷新列表', 'error'); return; }
+    var html = '<div class="admin-form-row"><input class="form-input" id="pe-title" type="text" maxlength="60" placeholder="商品标题" value="' + escapeHtml(p.title || '') + '"><input class="form-input" id="pe-price" type="text" maxlength="20" placeholder="价格" value="' + escapeHtml(p.price || '') + '"></div>';
+    html += '<input class="form-input" id="pe-desc" type="text" maxlength="200" placeholder="商品描述" value="' + escapeHtml(p.description || '') + '">';
+    html += '<button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="saveProduct(' + p.id + ')">保存修改</button>';
+    showModal('编辑商品 #' + p.id, html);
+}
+
+function saveProduct(id) {
+    var title = (document.getElementById('pe-title').value || '').trim();
+    var price = (document.getElementById('pe-price').value || '').trim();
+    var desc = (document.getElementById('pe-desc').value || '').trim();
+    if (!title || !price) { showToast('标题和价格不能为空', 'error'); return; }
+    ajaxPost('/api/admin/product/update', { token: getAdminToken(), id: id, title: title, price: price, description: desc }, function (resp) {
+        if (!resp.success) { showToast(resp.msg || '保存失败', 'error'); return; }
+        closeModal();
+        showToast('已保存', 'success');
+        loadProductsAdmin();
+    });
+}
+
+function deleteProduct(id) {
+    if (!confirm('确定删除该商品？删除后前台不再显示')) return;
+    ajaxPost('/api/admin/product/delete', { token: getAdminToken(), id: id }, function (resp) {
+        if (!resp.success) { showToast(resp.msg || '删除失败', 'error'); return; }
+        showToast('已删除', 'success');
+        loadProductsAdmin();
+    });
+}
+
+// ==================== Boosters ====================
+// 打手页（booster-info.html）拉的是「OP 等级 = 2 且未封禁」的账号，这里只列这些账号，
+// 段位/擅长/简介写进 booster_info 档案表（按用户名对应），保存后前台立刻生效。
+var boosterInfoByName = {};
+
+function loadBoostersAdmin() {
+    var tbody = document.getElementById('booster-tbody');
+    if (!tbody) return;
+    ajaxGet('/api/admin/users', function (users) {
+        if (!users.success) { setTableState(tbody, 7, users.msg || '用户加载失败', true); return; }
+        ajaxGet('/api/admin/boosters_info', function (infos) {
+            boosterInfoByName = {};
+            var list = infos.success ? (infos.boosters || []) : [];
+            for (var i = 0; i < list.length; i++) {
+                boosterInfoByName[list[i].name] = list[i];
+            }
+            var rows = [], all = users.users || [];
+            for (var j = 0; j < all.length; j++) {
+                if (Number(all[j].op_level) === 2) rows.push(all[j]);
+            }
+            if (!rows.length) { setTableState(tbody, 7, '还没有 OP 等级 = 2 的打手账号，先到「用户管理」把账号设为打手', false); return; }
+            var html = '';
+            for (var k = 0; k < rows.length; k++) {
+                var u = rows[k];
+                var info = boosterInfoByName[u.user] || null;
+                var status = u.status === 'yes' ? '' : ' <span style="color:#ef4444;font-size:11px;">已封禁</span>';
+                html += '<tr><td>' + escapeHtml(u.user || '') + status + '</td><td>' + escapeHtml(u.uid || '') + '</td>';
+                html += '<td>' + escapeHtml(info ? (info.rank || '') : '') + '</td>';
+                html += '<td>' + escapeHtml(info ? (info.specialty || '') : '') + '</td>';
+                html += '<td>' + escapeHtml(info ? (info.intro || '') : '') + '</td>';
+                html += '<td><button class="btn btn-secondary admin-action-btn" onclick="editBooster(\'' + escapeHtml(u.user || '') + '\',\'' + escapeHtml(u.uid || '') + '\')">编辑</button></td></tr>';
+            }
+            tbody.innerHTML = html;
+        });
+    });
+}
+
+function editBooster(name, uid) {
+    var info = boosterInfoByName[name] || {};
+    var html = '<div class="admin-hint">账号：' + escapeHtml(name) + '（UID ' + escapeHtml(uid) + '）</div>';
+    html += '<div class="admin-form-row"><input class="form-input" id="be-rank" type="text" maxlength="30" placeholder="段位（如：战神）" value="' + escapeHtml(info.rank || '') + '">';
+    html += '<input class="form-input" id="be-specialty" type="text" maxlength="40" placeholder="擅长游戏/模式" value="' + escapeHtml(info.specialty || '') + '"></div>';
+    html += '<input class="form-input" id="be-intro" type="text" maxlength="120" placeholder="一句话简介" value="' + escapeHtml(info.intro || '') + '">';
+    html += '<button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="saveBooster(\'' + escapeHtml(name) + '\',\'' + escapeHtml(uid) + '\')">保存</button>';
+    showModal('编辑打手档案', html);
+}
+
+function saveBooster(name, uid) {
+    var rank = (document.getElementById('be-rank').value || '').trim();
+    var specialty = (document.getElementById('be-specialty').value || '').trim();
+    var intro = (document.getElementById('be-intro').value || '').trim();
+    var info = boosterInfoByName[name];
+    var url = info ? '/api/admin/booster/update' : '/api/admin/booster/add';
+    var payload = { token: getAdminToken(), uid: uid, name: name, rank: rank, specialty: specialty, intro: intro };
+    if (info && info.id) payload.id = info.id;
+    ajaxPost(url, payload, function (resp) {
+        if (!resp.success) { showToast(resp.msg || '保存失败', 'error'); return; }
+        closeModal();
+        showToast('已保存', 'success');
+        loadBoostersAdmin();
+    });
+}
+
+// ==================== Consult ====================
+function loadConsult() {
+    ajaxGet('/api/admin/consult/list', function (resp) {
+        var tbody = document.getElementById('consult-tbody');
+        if (!tbody) return;
+        if (!resp.success) { setTableState(tbody, 6, resp.msg || '咨询加载失败', true); return; }
+        var threads = resp.threads || [];
+        if (!threads.length) { setTableState(tbody, 6, '还没有用户咨询', false); return; }
+        var html = '';
+        for (var i = 0; i < threads.length; i++) {
+            var t = threads[i];
+            var who = t.last_sender === 'admin' ? '客服：' : '';
+            html += '<tr><td>' + escapeHtml(t.username || '（已注销）') + '</td><td>' + escapeHtml(t.uid || '') + '</td>';
+            html += '<td>' + escapeHtml(clampText(who + (t.last_content || ''), 40)) + '</td>';
+            html += '<td>' + escapeHtml(t.last_time || '') + '</td>';
+            html += '<td>' + (t.unread ? '<span style="color:#f59e0b;font-weight:bold;">' + t.unread + '</span>' : '0') + '</td>';
+            html += '<td><button class="btn btn-primary admin-action-btn" onclick="openConsult(\'' + escapeHtml(t.uid || '') + '\',\'' + escapeHtml(t.username || '') + '\')">查看/回复</button></td></tr>';
+        }
+        tbody.innerHTML = html;
+    });
+}
+
+function openConsult(uid, name) {
+    if (!uid) { showToast('缺少用户 UID', 'error'); return; }
+    ajaxGet('/api/admin/consult/messages?uid=' + encodeURIComponent(uid), function (resp) {
+        if (!resp.success) { showToast(resp.msg || '读取失败', 'error'); return; }
+        var msgs = resp.messages || [];
+        var body = '<div class="consult-thread" id="consult-thread">';
+        if (!msgs.length) {
+            body += '<div class="admin-hint" style="margin:0;">这个用户还没有咨询记录</div>';
+        } else {
+            for (var i = 0; i < msgs.length; i++) {
+                var m = msgs[i];
+                var mine = m.sender === 'admin';
+                body += '<div class="consult-line' + (mine ? ' mine' : '') + '">';
+                body += '<span class="who">' + (mine ? '客服' : '用户') + ' · ' + escapeHtml(m.created_at || '') + '</span>';
+                body += '<span class="body">' + escapeHtml(m.content || '') + '</span></div>';
+            }
+        }
+        body += '</div>';
+        body += '<textarea class="form-input" id="consult-reply" rows="3" maxlength="1000" style="resize:vertical;" placeholder="输入回复内容，发给 ' + escapeHtml(name || uid) + '"></textarea>';
+        body += '<button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="sendConsultReply(\'' + escapeHtml(uid) + '\',\'' + escapeHtml(name || '') + '\')">发送回复</button>';
+        showModal('咨询 · ' + escapeHtml(name || uid), body);
+        var box = document.getElementById('consult-thread');
+        if (box) box.scrollTop = box.scrollHeight;
+        loadConsult();
+    });
+}
+
+function sendConsultReply(uid, name) {
+    var input = document.getElementById('consult-reply');
+    var content = input ? (input.value || '').trim() : '';
+    if (!content) { showToast('请填写回复内容', 'error'); return; }
+    ajaxPost('/api/admin/consult/reply', { token: getAdminToken(), uid: uid, content: content }, function (resp) {
+        if (!resp.success) { showToast(resp.msg || '回复失败', 'error'); return; }
+        showToast('已回复', 'success');
+        openConsult(uid, name);
     });
 }
 

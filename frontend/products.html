@@ -243,21 +243,19 @@ function clearSearch() {
 
 /* ==================== 数据加载 ==================== */
 /*
- * 商品数据以 data/products.json 为准（站点一直以来的展示数据）。
- * 注意：不要再优先读 /api/products —— 该接口读的是 D1 商品表，
- * 表里目前只有测试数据（如标题“78”），会覆盖掉正式商品导致列表显示异常。
+ * 商品数据以 /api/products 为准（D1 products 表，管理员后台「商品管理」直接增删改）。
+ * 接口读失败（断网/后端异常）时退回 data/products.json，保证页面不至于空白。
  */
 function loadProducts() {
-    ajaxGet('data/products.json', function (local) {
-        YX_ALL = (local && local.success && local.products) ? local.products : [];
-        if (YX_ALL.length) {
+    ajaxGet('/api/products', function (resp) {
+        if (resp && resp.success && resp.products) {
+            YX_ALL = resp.products;
             YX_FAILED = false;
             render();
             return;
         }
-        // 静态数据异常时再退一步尝试接口，保证页面不至于空白
-        ajaxGet('/api/products', function (resp) {
-            YX_ALL = (resp && resp.success && resp.products) ? resp.products : [];
+        ajaxGet('data/products.json', function (local) {
+            YX_ALL = (local && local.success && local.products) ? local.products : [];
             // 两条路都没数据：标记为加载失败，提示里给出重试入口，而不是假装“暂无商品”
             YX_FAILED = !YX_ALL.length;
             render();

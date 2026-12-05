@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>客服咨询 - 悦翔电竞</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.consult-card { max-width: 720px; margin: 0 auto; }
+.consult-tip { color: #64748b; font-size: 13px; line-height: 1.7; margin: 4px 0 16px; }
+.consult-box {
+    background: #12121f;
+    border: 1px solid #2a2a3e;
+    border-radius: 8px;
+    padding: 14px;
+    height: 380px;
+    overflow-y: auto;
+}
+.consult-empty { color: #64748b; text-align: center; padding: 40px 0; font-size: 14px; }
+.consult-row { display: flex; margin-bottom: 10px; }
+.consult-row.mine { justify-content: flex-end; }
+.consult-bubble {
+    max-width: 78%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+.consult-bubble.user { background: #7c3aed; color: #ffffff; border-bottom-right-radius: 2px; }
+.consult-bubble.admin { background: #23233a; color: #e2e8f0; border-bottom-left-radius: 2px; }
+.consult-time { font-size: 11px; color: #64748b; margin-top: 4px; text-align: right; }
+.consult-input-row { display: flex; gap: 8px; margin-top: 12px; }
+.consult-input-row .form-input { flex: 1; margin: 0; }
+.consult-input-row .btn { white-space: nowrap; }
+.consult-unauth { color: #f59e0b; font-size: 14px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div id="nav-container"></div>
+<div class="main-content">
+    <div class="form-card consult-card">
+        <div class="form-title">客服咨询</div>
+        <p class="consult-tip">直接在这里给客服留言，管理员在后台回复后，页面会自动收到回复（每 5 秒刷新一次）。</p>
+
+        <div id="consult-unauth" class="hidden">
+            <div class="consult-unauth">咨询需要先登录账号。<br>
+                <button class="btn btn-primary btn-small" style="margin-top:12px;" onclick="window.location.href='login.html'">去登录</button>
+            </div>
+        </div>
+
+        <div id="consult-main">
+            <div class="consult-box" id="consult-box">
+                <div class="consult-empty">加载中...</div>
+            </div>
+            <div class="consult-input-row">
+                <input class="form-input" id="consult-input" type="text" maxlength="500" autocomplete="off" placeholder="输入你的问题，回车发送">
+                <button class="btn btn-primary btn-small" id="consult-send" onclick="sendConsult()">发送</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+// 客服咨询页：自己的一对一会话。只读自己的消息，管理员回复通过轮询拿到。
+var CONSULT_TIMER = null;
+var CONSULT_LAST_ID = 0;
+var CONSULT_ERROR = '';
+
+function consultEscape(s) { return escapeHtml(s === null || s === undefined ? '' : String(s)); }
+
+function consultBubbleHtml(m) {
+    var mine = m.sender !== 'admin';
+    var cls = mine ? 'user' : 'admin';
+    var html = '<div class="consult-row' + (mine ? ' mine' : '') + '">';
+    html += '<div><div class="consult-bubble ' + cls + '">' + consultEscape(m.content) + '</div>';
+    if (m.created_at) html += '<div class="consult-time">' + consultEscape(m.created_at) + '</div>';
+    html += '</div></div>';
+    return html;
+}
+
+function consultScrollBottom() {
+    var box = document.getElementById('consult-box');
+    if (box) box.scrollTop = box.scrollHeight;
+}
+
+function renderConsult(messages) {
+    var box = document.getElementById('consult-box');
+    if (!box) return;
+    if (!messages || !messages.length) {
+        box.innerHTML = '<div class="consult-empty">还没有咨询记录，发一条试试</div>';
+        return;
+    }
+    var html = '';
+    for (var i = 0; i < messages.length; i++) {
+        html += consultBubbleHtml(messages[i]);
+        if (messages[i].id > CONSULT_LAST_ID) CONSULT_LAST_ID = messages[i].id;
+    }
+    box.innerHTML = html;
+    consultScrollBottom();
+}
+
+function loadConsult(silent) {
+    var user = getUser();
+    if (!user || !user.token) return;
+    ajaxGet('/api/consult/messages', function (resp) {
+        var box = document.getElementById('consult-box');
+        if (!resp.success) {
+            if (!silent && box) box.innerHTML = '<div class="consult-empty">' + consultEscape(resp.msg || '读取失败') + '</div>';
+            return;
+        }
+        var msgs = resp.messages || [];
+        // 静默轮询时没有新消息就不动 DOM，避免打断用户选中与滚动
+        if (silent && msgs.length && msgs[msgs.length - 1].id === CONSULT_LAST_ID) return;
+        if (silent && !msgs.length && CONSULT_LAST_ID) return;
+        renderConsult(msgs);
+    });
+}
+
+function sendConsult() {
+    var input = document.getElementById('consult-input');
+    var content = input ? input.value.replace(/^\s+|\s+$/g, '') : '';
+    if (!content) {
+        showToast('请填写咨询内容', 'error');
+        return;
+    }
+    var user = getUser();
+    if (!user || !user.token) {
+        showToast('请先登录', 'error');
+        setTimeout(function () { window.location.href = 'login.html'; }, 900);
+        return;
+    }
+    var btn = document.getElementById('consult-send');
+    if (btn) btn.disabled = true;
+    ajaxPost('/api/consult/send', { token: user.token, content: content }, function (resp) {
+        if (btn) btn.disabled = false;
+        if (resp.success) {
+            if (input) input.value = '';
+            loadConsult(false);
+        } else {
+            showToast(resp.msg || '发送失败', 'error');
+        }
+    });
+}
+
+function bindConsultInput() {
+    var input = document.getElementById('consult-input');
+    if (!input) return;
+    input.onkeydown = function (e) {
+        var ev = e || window.event;
+        if (ev && (ev.keyCode === 13 || ev.key === 'Enter')) {
+            if (ev.preventDefault) ev.preventDefault();
+            sendConsult();
+            return false;
+        }
+    };
+}
+
+initPage(function () {
+    var user = getUser();
+    if (!user || !user.token) {
+        document.getElementById('consult-unauth').className = '';
+        document.getElementById('consult-main').className = 'hidden';
+        return;
+    }
+    bindConsultInput();
+    loadConsult(false);
+    CONSULT_TIMER = setInterval(function () { loadConsult(true); }, 5000);
+});
+</script>
+</body>
+</html>
